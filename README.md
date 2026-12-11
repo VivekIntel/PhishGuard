@@ -1,83 +1,169 @@
-# Phishing URL Detection 
-![image](https://user-images.githubusercontent.com/79131292/144742825-23367f0f-9e67-4c99-ba1f-b86a187675c9.png)
-![image](https://user-images.githubusercontent.com/79131292/144742785-d183f50a-52d6-4296-a43a-90a1ee3502d8.png)
+# PhishGuard — Threat Intel & ML Phishing URL Analyzer
 
-## Table of Content
-  * [Introduction](#introduction)
-  * [Installation](#installation)
-  * [Directory Tree](#directory-tree)
-  * [Result](#result)
-  * [Conclusion](#conclusion)
+![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-Web%20Framework-000000?style=for-the-badge&logo=flask&logoColor=white)
+![Scikit-Learn](https://img.shields.io/badge/Scikit--Learn-Gradient%20Boosting-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white)
+![Accuracy](https://img.shields.io/badge/Test%20Accuracy-97.4%25-10B981?style=for-the-badge)
 
+**PhishGuard** is a machine learning-powered web application that inspects URLs in real time to detect phishing and malicious websites. Instead of relying on static blocklists—which fail against newly registered zero-day phishing domains—PhishGuard extracts **30 lexical, WHOIS/DNS, and HTML DOM signals** and evaluates them using a **Gradient Boosting Classifier**.
 
-## Introduction
+---
 
-The Internet has become an indispensable part of our life, However, It also has provided opportunities to anonymously perform malicious activities like Phishing. Phishers try to deceive their victims by social engineering or creating mockup websites to steal information such as account ID, username, password from individuals and organizations. Although many methods have been proposed to detect phishing websites, Phishers have evolved their methods to escape from these detection methods. One of the most successful methods for detecting these malicious activities is Machine Learning. This is because most Phishing attacks have some common characteristics which can be identified by machine learning methods. To see project click [here]("/").
+## Table of Contents
+- [Overview](#overview)
+- [System Architecture](#system-architecture)
+- [Feature Engineering (30 Signals)](#feature-engineering-30-signals)
+- [Model Benchmarks & Evaluation](#model-benchmarks--evaluation)
+- [Live Testing Screenshots](#live-testing-screenshots)
+- [Project Structure](#project-structure)
+- [Installation & Local Setup](#installation--local-setup)
+- [Key Findings & Future Scope](#key-findings--future-scope)
+- [Author](#author)
 
+---
 
-## Installation
-The Code is written in Python 3.6.10. If you don't have Python installed you can find it [here](https://www.python.org/downloads/). If you are using a lower version of Python you can upgrade using the pip package, ensuring you have the latest version of pip. To install the required packages and libraries, run this command in the project directory after [cloning](https://www.howtogeek.com/451360/how-to-clone-a-github-repository/) the repository:
-```bash
-pip install -r requirements.txt
+## Overview
+
+Phishing attacks rely on visually and semantically deceptive URLs to steal credentials, session tokens, and financial data. Traditional signature-based filters lag behind fast-flux domains and short-lived phishing kits.
+
+PhishGuard approaches URL triage like an automated threat-intel pipeline:
+1. Accepts a raw URL via a lightweight Flask web interface.
+2. Runs real-time lexical, domain/WHOIS, and webpage DOM inspection (`feature.py`).
+3. Encodes 30 structured signals (`-1`, `0`, `1`) into a feature vector.
+4. Scores the vector with a serialized **Gradient Boosting Classifier** (`pickle/model.pkl`) to output a clear safety probability and actionable warning.
+
+---
+
+## System Architecture
+
+![PhishGuard System Architecture](architecture_diagram.png)
+
+---
+
+## Feature Engineering (30 Signals)
+
+Every submitted URL is analyzed across four core threat-intelligence categories:
+
+| Category | Extracted Indicators |
+| :--- | :--- |
+| **Address Bar & Lexical** | IP address in URL, URL length, URL shortening services, `@` symbol, double-slash redirects (`//`), prefix/suffix hyphens (`-`), subdomain depth, HTTPS token checks, non-standard ports |
+| **Domain & WHOIS/DNS** | Domain registration length, domain age, DNS record availability, Google indexing status, external traffic signals, PageRank indicators |
+| **HTML & DOM Behavior** | Suspicious `iframe` redressing, anchor URL domain mismatch (`AnchorURL`), external form handlers (`SFH`), `mailto:` submission, right-click disabling, status bar spoofing, redirect count |
+| **External & Trust Signals** | SSL/HTTPS validity, favicon domain mismatch, links pointing to external domains, statistical threat reports |
+
+> **Top Predictive Signals:** Feature importance analysis across the 11,054-URL dataset (`phishing.csv`) confirms that **HTTPS**, **AnchorURL**, and **WebsiteTraffic** carry the strongest discriminative weight for separating legitimate domains from phishing infrastructure.
+
+---
+
+## Model Benchmarks & Evaluation
+
+Ten supervised machine learning classifiers were trained and evaluated on the labeled dataset. **Gradient Boosting Classifier** achieved the highest overall accuracy and F1-score and was selected for production inference.
+
+| Rank | ML Model | Accuracy | F1-Score | Recall | Precision |
+| :---: | :--- | :---: | :---: | :---: | :---: |
+| **1** | **Gradient Boosting Classifier (Selected)** | **97.4%** | **97.7%** | **99.4%** | **98.6%** |
+| 2 | CatBoost Classifier | 97.2% | 97.5% | 99.4% | 98.9% |
+| 3 | XGBoost Classifier | 96.9% | 97.3% | 99.3% | 98.4% |
+| 4 | Multi-layer Perceptron (MLP) | 96.9% | 97.3% | 99.5% | 98.1% |
+| 5 | Random Forest | 96.7% | 97.1% | 99.3% | 99.0% |
+| 6 | Support Vector Machine (SVM) | 96.4% | 96.8% | 98.0% | 96.5% |
+| 7 | Decision Tree | 96.0% | 96.4% | 99.1% | 99.3% |
+| 8 | K-Nearest Neighbors (KNN) | 95.6% | 96.1% | 99.1% | 98.9% |
+| 9 | Logistic Regression | 93.4% | 94.1% | 94.3% | 92.7% |
+| 10 | Naive Bayes Classifier | 60.5% | 45.4% | 29.2% | 99.7% |
+
+---
+
+## Live Testing Screenshots
+
+### Legitimate / Safe URL Verification
+![Safe URL Test](Screenshots/displaying%20a%20Safe%20URL.png)
+
+### Malicious / Suspicious URL Verification
+![Unsafe URL Test](Screenshots/displaying%20unsafe%20URL.png)
+
+---
+
+## Project Structure
+
+```text
+PhishGuard/
+├── app.py                        # Flask web server & real-time inference route
+├── feature.py                    # 30-feature lexical, WHOIS/DNS & HTML DOM extractor
+├── train_model.py                # Model training & pickle serialization script
+├── Phishing URL Detection.ipynb  # EDA, feature importance & 10-model benchmark notebook
+├── phishing.csv                  # Labeled URL dataset (11,054 samples)
+├── pickle/
+│   └── model.pkl                 # Trained Gradient Boosting Classifier
+├── templates/
+│   └── index.html                # Web UI template
+├── static/
+│   └── styles.css                # Frontend styling
+├── Screenshots/                  # Verified browser test captures
+├── architecture_diagram.png      # End-to-end system architecture diagram
+├── requirements.txt              # Python dependencies
+└── Procfile                      # Deployment process config
 ```
 
-## Directory Tree 
-```
-├── pickle
-│   ├── model.pkl
-├── static
-│   ├── styles.css
-├── templates
-│   ├── index.html
-├── Phishing URL Detection.ipynb
-├── Procfile
-├── README.md
-├── app.py
-├── feature.py
-├── phishing.csv
-├── requirements.txt
+---
 
+## Installation & Local Setup
 
-```
+### Prerequisites
+- Python **3.10+**
+- `pip` and `git`
 
-## Technologies Used
+### Steps
 
-![](https://forthebadge.com/images/badges/made-with-python.svg)
+1. **Clone the repository**
+   ```bash
+   git clone [https://github.com/VivekIntel/PhishGuard.git](https://github.com/VivekIntel/PhishGuard.git)
+   cd PhishGuard
+   ```
 
-[<img target="_blank" src="https://upload.wikimedia.org/wikipedia/commons/3/31/NumPy_logo_2020.svg" width=200>](https://numpy.org/doc/) [<img target="_blank" src="https://upload.wikimedia.org/wikipedia/commons/e/ed/Pandas_logo.svg" width=200>](https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.html)
-[<img target="_blank" src="https://upload.wikimedia.org/wikipedia/commons/8/84/Matplotlib_icon.svg" width=100>](https://matplotlib.org/)
-[<img target="_blank" src="https://scikit-learn.org/stable/_static/scikit-learn-logo-small.png" width=200>](https://scikit-learn.org/stable/) 
-[<img target="_blank" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcScq-xocLctL07Jy0tpR_p9w0Q42_rK1aAkNfW6sm3ucjFKWML39aaJPgdhadyCnEiK7vw&usqp=CAU" width=200>](https://flask.palletsprojects.com/en/2.0.x/) 
+2. **Create and activate a virtual environment**
+   ```bash
+   python3 -m venv venv
+   source venv/bin/activate        # On Windows: venv\Scripts\activate
+   ```
 
-## Result
+3. **Install dependencies**
+   ```bash
+   pip install -r requirements.txt
+   ```
 
-Accuracy of various model used for URL detection
-<br>
+4. **(Optional) Retrain the model locally**
+   ```bash
+   python train_model.py
+   ```
 
-<br>
+5. **Start the Flask application**
+   ```bash
+   python app.py
+   ```
 
-||ML Model|	Accuracy|  	f1_score|	Recall|	Precision|
-|---|---|---|---|---|---|
-0|	Gradient Boosting Classifier|	0.974|	0.977|	0.994|	0.986|
-1|	CatBoost Classifier|	        0.972|	0.975|	0.994|	0.989|
-2|	XGBoost Classifier| 	        0.969|	0.973|	0.993|	0.984|
-3|	Multi-layer Perceptron|	        0.969|	0.973|	0.995|	0.981|
-4|	Random Forest|	                0.967|	0.971|	0.993|	0.990|
-5|	Support Vector Machine|	        0.964|	0.968|	0.980|	0.965|
-6|	Decision Tree|      	        0.960|	0.964|	0.991|	0.993|
-7|	K-Nearest Neighbors|        	0.956|	0.961|	0.991|	0.989|
-8|	Logistic Regression|        	0.934|	0.941|	0.943|	0.927|
-9|	Naive Bayes Classifier|     	0.605|	0.454|	0.292|	0.997|
+6. Open your browser and navigate to:
+   ```text
+   [http://127.0.0.1:5000](http://127.0.0.1:5000)
+   ```
 
-Feature importance for Phishing URL Detection 
-<br><br>
-![image](https://user-images.githubusercontent.com/79131292/144603941-19044aae-7d7b-4e9a-88a8-6adfd8626f77.png)
+---
 
+## Key Findings & Future Scope
 
+### Key Takeaways
+- Ensemble tree models (Gradient Boosting, CatBoost, XGBoost) significantly outperform linear and probabilistic baselines on structured URL threat features.
+- Combining lexical URL heuristics with live WHOIS/DNS and HTML DOM inspection catches deceptive links even when the domain is not yet listed on public blocklists.
+- High recall (**99.4%**) minimizes false negatives, reducing the risk of users visiting credential-harvesting pages.
 
+### Planned Enhancements
+- **Threat-Intel API Enrichment:** Cross-verify flagged domains with VirusTotal, PhishTank, and AbuseIPDB feeds.
+- **REST API & Browser Extension:** Expose a JSON `/api/scan` endpoint for automated SOC triage and real-time Chrome/Firefox link protection.
+- **Explainable Verdicts:** Display top contributing risk signals directly in the UI alongside the safety score.
 
-## Conclusion
-1. The final take away form this project is to explore various machine learning models, perform Exploratory Data Analysis on phishing dataset and understanding their features. 
-2. Creating this notebook helped me to learn a lot about the features affecting the models to detect whether URL is safe or not, also I came to know how to tuned model and how they affect the model performance.
-3. The final conclusion on the Phishing dataset is that the some feature like "HTTTPS", "AnchorURL", "WebsiteTraffic" have more importance to classify URL is phishing URL or not. 
-4. Gradient Boosting Classifier currectly classify URL upto 97.4% respective classes and hence reduces the chance of malicious attachments.
+---
+
+## Author
+
+**Vivek Kumar** — Cybersecurity & OSINT Researcher  
+GitHub: [@VivekIntel](https://github.com/VivekIntel)
